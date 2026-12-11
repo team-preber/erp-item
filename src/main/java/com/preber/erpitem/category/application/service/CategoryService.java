@@ -13,6 +13,7 @@ import com.preber.erpitem.item.domain.repository.ItemRepository;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -57,6 +58,15 @@ public class CategoryService {
                 .orElseThrow(() -> new CategoryException(CategoryErrorCode.CATEGORY_NOT_FOUND));
     }
 
+    /**
+     * 부품을 붙일 분류를 공유 락으로 읽는다.
+     * 확인부터 커밋까지 이 분류 아래에 하위 분류가 생기거나 분류가 옮겨지지 않는다.
+     */
+    public Category findCategoryForShare(Long categoryId) {
+        return categoryRepository.findByIdForShare(categoryId)
+                .orElseThrow(() -> new CategoryException(CategoryErrorCode.CATEGORY_NOT_FOUND));
+    }
+
     public boolean hasChildren(Long categoryId) {
         return categoryRepository.existsByParentCategory_Id(categoryId);
     }
@@ -66,8 +76,10 @@ public class CategoryService {
         if (categoryRepository.existsByCode(request.code())) {
             throw new CategoryException(CategoryErrorCode.CATEGORY_CODE_DUPLICATE);
         }
-        Category parent = findParentCategory(request.parentCategoryId());
-        if (parent != null) {
+        // 확인한 뒤 저장하기 전에 상위 분류가 옮겨지거나 부품이 붙지 않도록 상위 분류를 잠근다.
+        Category parent = null;
+        if (request.parentCategoryId() != null) {
+            parent = findCategoryForUpdate(request.parentCategoryId());
             validateCanBeParent(parent);
         }
 
@@ -89,8 +101,10 @@ public class CategoryService {
 
     @Transactional
     public CategoryResponse updateCategory(Long categoryId, CategoryUpdateRequest request) {
-        Category category = findCategory(categoryId);
         Long newParentId = request.parentCategoryId();
+        // 옮길 분류와 새 상위 분류를 잠가, 확인한 뒤 저장하기 전에 다른 요청이 둘의 계층을 바꾸지 못하게 한다.
+        lockForMove(categoryId, newParentId);
+        Category category = findCategory(categoryId);
         Category newParent = findParentCategory(newParentId);
 
         if (!Objects.equals(category.getParentCategoryId(), newParentId)) {
@@ -113,6 +127,20 @@ public class CategoryService {
         category.update(request.name(), newParent);
         categoryRepository.flush();
         return CategoryResponse.of(category, categoryRepository.existsByParentCategory_Id(categoryId));
+    }
+
+    private Category findCategoryForUpdate(Long categoryId) {
+        return categoryRepository.findByIdForUpdate(categoryId)
+                .orElseThrow(() -> new CategoryException(CategoryErrorCode.CATEGORY_NOT_FOUND));
+    }
+
+    /** 옮길 분류와 새 상위 분류를 잠근다. 두 요청이 서로 반대 순서로 잠가 교착 상태가 되지 않도록 id 순서로 잠근다. */
+    private void lockForMove(Long categoryId, Long newParentId) {
+        Stream.of(categoryId, newParentId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .sorted()
+                .forEach(this::findCategoryForUpdate);
     }
 
     /** 상위 분류를 지정하지 않으면 대분류가 되므로 null을 반환한다. */
