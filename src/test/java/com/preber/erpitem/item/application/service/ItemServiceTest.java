@@ -311,7 +311,7 @@ class ItemServiceTest {
         @DisplayName("요청 값으로 부품을 바꾸고 반영한다")
         void updatesItem() {
             Item item = itemWithId(100L, filter, "EN-FLT-001");
-            given(itemRepository.findById(100L)).willReturn(Optional.of(item));
+            given(itemRepository.findByIdForUpdate(100L)).willReturn(Optional.of(item));
             given(categoryService.findCategory(2L)).willReturn(brake);
             given(categoryService.hasChildren(2L)).willReturn(false);
 
@@ -328,7 +328,7 @@ class ItemServiceTest {
         @Test
         @DisplayName("없는 부품이면 ITEM_NOT_FOUND다")
         void failsWhenNotFound() {
-            given(itemRepository.findById(999L)).willReturn(Optional.empty());
+            given(itemRepository.findByIdForUpdate(999L)).willReturn(Optional.empty());
 
             assertErrorCode(catchThrowable(() -> itemService.updateItem(999L, updateRequest(11L))),
                     ItemErrorCode.ITEM_NOT_FOUND);
@@ -338,7 +338,7 @@ class ItemServiceTest {
         @DisplayName("중분류가 있는 대분류로 옮기면 ITEM_CATEGORY_NOT_LEAF이고 바꾸지 않는다")
         void failsWhenCategoryHasChildren() {
             Item item = itemWithId(100L, filter, "EN-FLT-001");
-            given(itemRepository.findById(100L)).willReturn(Optional.of(item));
+            given(itemRepository.findByIdForUpdate(100L)).willReturn(Optional.of(item));
             given(categoryService.findCategory(1L)).willReturn(engine);
             given(categoryService.hasChildren(1L)).willReturn(true);
 
@@ -358,7 +358,7 @@ class ItemServiceTest {
         @DisplayName("활성 상태를 바꾸고 반영한다")
         void changesStatus() {
             Item item = itemWithId(100L, filter, "EN-FLT-001");
-            given(itemRepository.findById(100L)).willReturn(Optional.of(item));
+            given(itemRepository.findByIdForUpdate(100L)).willReturn(Optional.of(item));
 
             ItemSummaryResponse result = itemService.changeItemStatus(100L, new ItemStatusUpdateRequest(false));
 
@@ -370,7 +370,7 @@ class ItemServiceTest {
         @Test
         @DisplayName("없는 부품이면 ITEM_NOT_FOUND다")
         void failsWhenNotFound() {
-            given(itemRepository.findById(999L)).willReturn(Optional.empty());
+            given(itemRepository.findByIdForUpdate(999L)).willReturn(Optional.empty());
 
             assertErrorCode(catchThrowable(() -> itemService.changeItemStatus(999L, new ItemStatusUpdateRequest(false))),
                     ItemErrorCode.ITEM_NOT_FOUND);

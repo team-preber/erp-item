@@ -81,7 +81,7 @@ public class ItemService {
 
     @Transactional
     public ItemSummaryResponse updateItem(Long itemId, ItemUpdateRequest request) {
-        Item item = findItem(itemId);
+        Item item = findItemForUpdate(itemId);
         Category category = leafCategoryOf(request.categoryId());
 
         item.update(category, request.name(), request.description(), request.unit(),
@@ -92,7 +92,7 @@ public class ItemService {
 
     @Transactional
     public ItemSummaryResponse changeItemStatus(Long itemId, ItemStatusUpdateRequest request) {
-        Item item = findItem(itemId);
+        Item item = findItemForUpdate(itemId);
         item.changeActive(request.active());
         itemRepository.flush();
         return ItemSummaryResponse.from(item);
@@ -100,6 +100,15 @@ public class ItemService {
 
     private Item findItem(Long itemId) {
         return itemRepository.findById(itemId).orElseThrow(() -> new ItemException(ItemErrorCode.ITEM_NOT_FOUND));
+    }
+
+    /**
+     * 바꿀 부품을 쓰기 락으로 읽는다. Hibernate는 바꾸지 않은 열도 UPDATE에 넣으므로,
+     * 잠그지 않으면 정보 수정과 활성 상태 변경이 겹칠 때 나중 요청이 앞 요청의 변경을 이전 값으로 되돌린다.
+     */
+    private Item findItemForUpdate(Long itemId) {
+        return itemRepository.findByIdForUpdate(itemId)
+                .orElseThrow(() -> new ItemException(ItemErrorCode.ITEM_NOT_FOUND));
     }
 
     /** 부품은 중분류, 또는 중분류가 없는 대분류에만 직접 소속될 수 있다. */
