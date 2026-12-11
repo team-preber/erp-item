@@ -69,4 +69,18 @@ public class Item extends BaseTimeEntity {
         this.safetyQuantity = safetyQuantity;
         this.active = true;
     }
+
+    public void update(Category category, String name, String description, ItemUnit unit,
+                       long unitPrice, long safetyQuantity) {
+        this.category = category;
+        this.name = name;
+        this.description = description;
+        this.unit = unit;
+        this.unitPrice = unitPrice;
+        this.safetyQuantity = safetyQuantity;
+    }
+
+    public void changeActive(boolean active) {
+        this.active = active;
+    }
 }

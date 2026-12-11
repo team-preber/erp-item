@@ -7,6 +7,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface ItemRepository extends JpaRepository<Item, Long> {
 
+    boolean existsBySku(String sku);
+
     boolean existsByCategoryId(Long categoryId);
 
     /** 분류 자신 또는 그 중분류에 부품이 있는지 확인한다. */
