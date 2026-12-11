@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -40,5 +41,26 @@ public class Category extends BaseTimeEntity {
         this.parentCategory = parentCategory;
         this.code = code;
         this.name = name;
+    }
+
+    public boolean isTopLevel() {
+        return parentCategory == null;
+    }
+
+    public Long getParentCategoryId() {
+        return parentCategory == null ? null : parentCategory.getId();
+    }
+
+    /** 분류는 대분류, 중분류 두 단계라 경로는 [대분류명] 또는 [대분류명, 중분류명]이다. */
+    public List<String> getPathNames() {
+        if (parentCategory == null) {
+            return List.of(name);
+        }
+        return List.of(parentCategory.getName(), name);
+    }
+
+    public void update(String name, Category parentCategory) {
+        this.name = name;
+        this.parentCategory = parentCategory;
     }
 }
