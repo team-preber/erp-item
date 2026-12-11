@@ -5,6 +5,7 @@ import static com.preber.erpitem.item.domain.fixture.ItemFixture.item;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.preber.erpcommon.querydsl.autoconfigure.ErpQuerydslAutoConfiguration;
 import com.preber.erpcommon.testsupport.container.EnablePostgresTestContainer;
 import com.preber.erpitem.category.domain.model.Category;
 import com.preber.erpitem.category.domain.repository.CategoryRepository;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
@@ -25,6 +27,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @EnablePostgresTestContainer
+@ImportAutoConfiguration(ErpQuerydslAutoConfiguration.class)
 @Import(JpaAuditingConfig.class)
 class ItemRepositoryTest {
 
