@@ -223,7 +223,7 @@ class ItemServiceTest {
         @Test
         @DisplayName("요청 값으로 활성 부품을 저장한다")
         void createsActiveItem() {
-            given(categoryService.findCategory(11L)).willReturn(filter);
+            given(categoryService.findCategoryForShare(11L)).willReturn(filter);
             ArgumentCaptor<Item> saved = ArgumentCaptor.forClass(Item.class);
 
             ItemSummaryResponse result = itemService.createItem(createRequest("EN-FLT-001", 11L));
@@ -244,7 +244,7 @@ class ItemServiceTest {
         @Test
         @DisplayName("중분류가 없는 대분류에는 등록할 수 있다")
         void allowsTopLevelWithoutChildren() {
-            given(categoryService.findCategory(2L)).willReturn(brake);
+            given(categoryService.findCategoryForShare(2L)).willReturn(brake);
             given(categoryService.hasChildren(2L)).willReturn(false);
 
             ItemSummaryResponse result = itemService.createItem(createRequest("BR-PAD-001", 2L));
@@ -255,7 +255,7 @@ class ItemServiceTest {
         @Test
         @DisplayName("중분류가 있는 대분류에 등록하면 ITEM_CATEGORY_NOT_LEAF이고 저장하지 않는다")
         void failsWhenCategoryHasChildren() {
-            given(categoryService.findCategory(1L)).willReturn(engine);
+            given(categoryService.findCategoryForShare(1L)).willReturn(engine);
             given(categoryService.hasChildren(1L)).willReturn(true);
 
             Throwable thrown = catchThrowable(() -> itemService.createItem(createRequest("EN-000-001", 1L)));
@@ -267,7 +267,7 @@ class ItemServiceTest {
         @Test
         @DisplayName("이미 있는 부품 코드면 ITEM_SKU_DUPLICATE이고 저장하지 않는다")
         void failsWhenSkuExists() {
-            given(categoryService.findCategory(11L)).willReturn(filter);
+            given(categoryService.findCategoryForShare(11L)).willReturn(filter);
             given(itemRepository.existsBySku("EN-FLT-001")).willReturn(true);
 
             Throwable thrown = catchThrowable(() -> itemService.createItem(createRequest("EN-FLT-001", 11L)));
@@ -279,7 +279,7 @@ class ItemServiceTest {
         @Test
         @DisplayName("사전 확인을 지나 부품 코드 UNIQUE 제약에 걸리면 ITEM_SKU_DUPLICATE다")
         void mapsUniqueViolationToDuplicate() {
-            given(categoryService.findCategory(11L)).willReturn(filter);
+            given(categoryService.findCategoryForShare(11L)).willReturn(filter);
             given(itemRepository.saveAndFlush(any())).willThrow(violationOf("uk_items_sku"));
 
             Throwable thrown = catchThrowable(() -> itemService.createItem(createRequest("EN-FLT-001", 11L)));
@@ -290,7 +290,7 @@ class ItemServiceTest {
         @Test
         @DisplayName("다른 제약 위반은 바꾸지 않고 그대로 던진다")
         void rethrowsOtherViolations() {
-            given(categoryService.findCategory(11L)).willReturn(filter);
+            given(categoryService.findCategoryForShare(11L)).willReturn(filter);
             DataIntegrityViolationException other = violationOf("ck_items_unit_price");
             given(itemRepository.saveAndFlush(any())).willThrow(other);
 
@@ -312,7 +312,7 @@ class ItemServiceTest {
         void updatesItem() {
             Item item = itemWithId(100L, filter, "EN-FLT-001");
             given(itemRepository.findByIdForUpdate(100L)).willReturn(Optional.of(item));
-            given(categoryService.findCategory(2L)).willReturn(brake);
+            given(categoryService.findCategoryForShare(2L)).willReturn(brake);
             given(categoryService.hasChildren(2L)).willReturn(false);
 
             ItemSummaryResponse result = itemService.updateItem(100L, updateRequest(2L));
@@ -339,7 +339,7 @@ class ItemServiceTest {
         void failsWhenCategoryHasChildren() {
             Item item = itemWithId(100L, filter, "EN-FLT-001");
             given(itemRepository.findByIdForUpdate(100L)).willReturn(Optional.of(item));
-            given(categoryService.findCategory(1L)).willReturn(engine);
+            given(categoryService.findCategoryForShare(1L)).willReturn(engine);
             given(categoryService.hasChildren(1L)).willReturn(true);
 
             Throwable thrown = catchThrowable(() -> itemService.updateItem(100L, updateRequest(1L)));

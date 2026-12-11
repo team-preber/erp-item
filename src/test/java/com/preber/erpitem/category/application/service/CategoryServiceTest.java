@@ -163,7 +163,7 @@ class CategoryServiceTest {
         @Test
         @DisplayName("부품이 없는 대분류 아래에 중분류로 저장한다")
         void createsChildUnderTopLevel() {
-            given(categoryRepository.findById(2L)).willReturn(Optional.of(brake));
+            given(categoryRepository.findByIdForUpdate(2L)).willReturn(Optional.of(brake));
             given(itemRepository.existsByCategoryId(2L)).willReturn(false);
 
             CategoryResponse result = categoryService.createCategory(new CategoryCreateRequest("BRK-PAD", "패드", 2L));
@@ -186,7 +186,7 @@ class CategoryServiceTest {
         @Test
         @DisplayName("중분류 아래에 등록하면 CATEGORY_DEPTH_EXCEEDED다")
         void failsUnderChildCategory() {
-            given(categoryRepository.findById(11L)).willReturn(Optional.of(filter));
+            given(categoryRepository.findByIdForUpdate(11L)).willReturn(Optional.of(filter));
 
             Throwable thrown = catchThrowable(
                     () -> categoryService.createCategory(new CategoryCreateRequest("ENG-FLT-OIL", "오일필터", 11L)));
@@ -198,7 +198,7 @@ class CategoryServiceTest {
         @Test
         @DisplayName("부품이 달린 대분류 아래에 등록하면 CATEGORY_IN_USE다")
         void failsUnderCategoryWithItems() {
-            given(categoryRepository.findById(2L)).willReturn(Optional.of(brake));
+            given(categoryRepository.findByIdForUpdate(2L)).willReturn(Optional.of(brake));
             given(itemRepository.existsByCategoryId(2L)).willReturn(true);
 
             Throwable thrown = catchThrowable(
@@ -237,7 +237,9 @@ class CategoryServiceTest {
         @Test
         @DisplayName("상위 분류가 그대로면 계층 검사 없이 이름만 바꾼다")
         void renamesWithoutHierarchyChecks() {
+            given(categoryRepository.findByIdForUpdate(11L)).willReturn(Optional.of(filter));
             given(categoryRepository.findById(11L)).willReturn(Optional.of(filter));
+            given(categoryRepository.findByIdForUpdate(1L)).willReturn(Optional.of(engine));
             given(categoryRepository.findById(1L)).willReturn(Optional.of(engine));
 
             CategoryResponse result = categoryService.updateCategory(11L, new CategoryUpdateRequest("필터류", 1L));
@@ -251,7 +253,9 @@ class CategoryServiceTest {
         @Test
         @DisplayName("부품이 없는 중분류를 다른 대분류 아래로 옮긴다")
         void movesChildToAnotherTopLevel() {
+            given(categoryRepository.findByIdForUpdate(11L)).willReturn(Optional.of(filter));
             given(categoryRepository.findById(11L)).willReturn(Optional.of(filter));
+            given(categoryRepository.findByIdForUpdate(2L)).willReturn(Optional.of(brake));
             given(categoryRepository.findById(2L)).willReturn(Optional.of(brake));
             given(categoryRepository.existsByParentCategory_Id(11L)).willReturn(false);
             given(itemRepository.existsByCategoryId(2L)).willReturn(false);
@@ -266,6 +270,7 @@ class CategoryServiceTest {
         @Test
         @DisplayName("자기 자신을 상위 분류로 지정하면 CATEGORY_CYCLE이다")
         void failsWhenParentIsSelf() {
+            given(categoryRepository.findByIdForUpdate(1L)).willReturn(Optional.of(engine));
             given(categoryRepository.findById(1L)).willReturn(Optional.of(engine));
 
             Throwable thrown = catchThrowable(
@@ -278,7 +283,9 @@ class CategoryServiceTest {
         @Test
         @DisplayName("중분류가 있는 대분류를 다른 대분류 아래로 옮기면 CATEGORY_DEPTH_EXCEEDED다")
         void failsWhenMovingTopLevelWithChildren() {
+            given(categoryRepository.findByIdForUpdate(1L)).willReturn(Optional.of(engine));
             given(categoryRepository.findById(1L)).willReturn(Optional.of(engine));
+            given(categoryRepository.findByIdForUpdate(2L)).willReturn(Optional.of(brake));
             given(categoryRepository.findById(2L)).willReturn(Optional.of(brake));
             given(categoryRepository.existsByParentCategory_Id(1L)).willReturn(true);
 
@@ -292,7 +299,9 @@ class CategoryServiceTest {
         @Test
         @DisplayName("중분류를 상위 분류로 지정하면 CATEGORY_DEPTH_EXCEEDED다")
         void failsWhenNewParentIsChild() {
+            given(categoryRepository.findByIdForUpdate(2L)).willReturn(Optional.of(brake));
             given(categoryRepository.findById(2L)).willReturn(Optional.of(brake));
+            given(categoryRepository.findByIdForUpdate(11L)).willReturn(Optional.of(filter));
             given(categoryRepository.findById(11L)).willReturn(Optional.of(filter));
             given(categoryRepository.existsByParentCategory_Id(2L)).willReturn(false);
 
@@ -305,7 +314,9 @@ class CategoryServiceTest {
         @Test
         @DisplayName("부품이 달린 대분류를 상위 분류로 지정하면 CATEGORY_IN_USE다")
         void failsWhenNewParentHasItems() {
+            given(categoryRepository.findByIdForUpdate(11L)).willReturn(Optional.of(filter));
             given(categoryRepository.findById(11L)).willReturn(Optional.of(filter));
+            given(categoryRepository.findByIdForUpdate(2L)).willReturn(Optional.of(brake));
             given(categoryRepository.findById(2L)).willReturn(Optional.of(brake));
             given(categoryRepository.existsByParentCategory_Id(11L)).willReturn(false);
             given(itemRepository.existsByCategoryId(2L)).willReturn(true);
@@ -319,6 +330,7 @@ class CategoryServiceTest {
         @Test
         @DisplayName("부품이 달린 분류를 대분류로 옮기면 CATEGORY_IN_USE이고 바꾸지 않는다")
         void failsWhenMovingCategoryWithItems() {
+            given(categoryRepository.findByIdForUpdate(11L)).willReturn(Optional.of(filter));
             given(categoryRepository.findById(11L)).willReturn(Optional.of(filter));
             given(itemRepository.existsInCategoryOrChildren(11L)).willReturn(true);
 

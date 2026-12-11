@@ -113,7 +113,8 @@ public class ItemService {
 
     /** 부품은 중분류, 또는 중분류가 없는 대분류에만 직접 소속될 수 있다. */
     private Category leafCategoryOf(Long categoryId) {
-        Category category = categoryService.findCategory(categoryId);
+        // 확인부터 커밋까지 이 분류 아래에 하위 분류가 생기지 않도록 분류를 공유 락으로 읽는다.
+        Category category = categoryService.findCategoryForShare(categoryId);
 
         if (category.isTopLevel() && categoryService.hasChildren(categoryId)) {
             throw new ItemException(ItemErrorCode.ITEM_CATEGORY_NOT_LEAF);
