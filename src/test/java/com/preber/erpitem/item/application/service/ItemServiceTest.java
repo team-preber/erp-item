@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.preber.erpcommon.web.request.SortSpec;
@@ -20,6 +21,7 @@ import com.preber.erpitem.item.api.dto.request.ItemCreateRequest;
 import com.preber.erpitem.item.api.dto.request.ItemSearchRequest;
 import com.preber.erpitem.item.api.dto.request.ItemStatusUpdateRequest;
 import com.preber.erpitem.item.api.dto.request.ItemUpdateRequest;
+import com.preber.erpitem.item.api.dto.response.ItemInternalResponse;
 import com.preber.erpitem.item.api.dto.response.ItemResponse;
 import com.preber.erpitem.item.api.dto.response.ItemSummaryResponse;
 import com.preber.erpitem.item.domain.model.Item;
@@ -31,6 +33,7 @@ import com.preber.erpitem.item.exception.ItemErrorCode;
 import com.preber.erpitem.item.exception.ItemException;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.stream.LongStream;
 import java.util.Optional;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.DisplayName;
@@ -374,6 +377,54 @@ class ItemServiceTest {
 
             assertErrorCode(catchThrowable(() -> itemService.changeItemStatus(999L, new ItemStatusUpdateRequest(false))),
                     ItemErrorCode.ITEM_NOT_FOUND);
+        }
+    }
+
+    @Nested
+    @DisplayName("내부 부품 일괄 조회")
+    class GetItemsByIds {
+
+        @Test
+        @DisplayName("찾은 부품만 요청한 ID 순서로 반환하고 없는 ID는 빼며 비활성 부품도 포함한다")
+        void returnsFoundItemsInRequestOrder() {
+            Item first = itemWithId(20L, filter, "EN-FLT-020");
+            first.changeActive(false);
+            Item second = itemWithId(10L, filter, "EN-FLT-010", "8801234567890");
+            given(itemRepository.findAllWithCategoryByIds(List.of(20L, 99L, 10L))).willReturn(List.of(second, first));
+
+            List<ItemInternalResponse> items = itemService.getItemsByIds(List.of(20L, 99L, 10L));
+
+            assertThat(items).extracting(ItemInternalResponse::id).containsExactly(20L, 10L);
+            assertThat(items).extracting(ItemInternalResponse::active).containsExactly(false, true);
+            assertThat(items.get(0).categoryPath()).containsExactly("엔진", "필터");
+            assertThat(items).extracting(ItemInternalResponse::barcode).containsExactly(null, "8801234567890");
+        }
+
+        @Test
+        @DisplayName("ID가 많으면 1000개씩 나눠 조회하고 결과를 요청 순서로 합친다")
+        void queriesManyIdsInChunks() {
+            List<Long> itemIds = LongStream.rangeClosed(1, 2_500).boxed().toList();
+            Item last = itemWithId(2_500L, filter, "EN-FLT-2500");
+            Item first = itemWithId(1L, filter, "EN-FLT-0001");
+            given(itemRepository.findAllWithCategoryByIds(itemIds.subList(0, 1_000))).willReturn(List.of(first));
+            given(itemRepository.findAllWithCategoryByIds(itemIds.subList(1_000, 2_000))).willReturn(List.of());
+            given(itemRepository.findAllWithCategoryByIds(itemIds.subList(2_000, 2_500))).willReturn(List.of(last));
+
+            List<ItemInternalResponse> items = itemService.getItemsByIds(itemIds);
+
+            assertThat(items).extracting(ItemInternalResponse::id).containsExactly(1L, 2_500L);
+            verify(itemRepository, times(3)).findAllWithCategoryByIds(any());
+        }
+
+        @Test
+        @DisplayName("중복 ID는 처음 나온 순서대로 한 번만 조회한다")
+        void queriesDuplicateIdsOnce() {
+            Item item = itemWithId(10L, filter, "EN-FLT-010");
+            given(itemRepository.findAllWithCategoryByIds(List.of(10L, 99L))).willReturn(List.of(item));
+
+            List<ItemInternalResponse> items = itemService.getItemsByIds(List.of(10L, 99L, 10L, 99L));
+
+            assertThat(items).extracting(ItemInternalResponse::id).containsExactly(10L);
         }
     }
 }

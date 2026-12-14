@@ -14,6 +14,7 @@ import static org.mockito.Mockito.verify;
 
 import com.preber.erpitem.category.api.dto.request.CategoryCreateRequest;
 import com.preber.erpitem.category.api.dto.request.CategoryUpdateRequest;
+import com.preber.erpitem.category.api.dto.response.CategoryInternalResponse;
 import com.preber.erpitem.category.api.dto.response.CategoryResponse;
 import com.preber.erpitem.category.api.dto.response.CategorySummaryResponse;
 import com.preber.erpitem.category.domain.model.Category;
@@ -60,6 +61,35 @@ class CategoryServiceTest {
     private static DataIntegrityViolationException violationOf(String constraintName) {
         return new DataIntegrityViolationException("constraint violation",
                 new ConstraintViolationException("constraint violation", new SQLException(), constraintName));
+    }
+
+    @Nested
+    @DisplayName("내부 분류 ID 목록 조회")
+    class GetCategoriesByIds {
+
+        @Test
+        @DisplayName("찾은 분류만 계층과 관계없이 요청 순서로 반환하고 없는 ID는 뺀다")
+        void returnsFoundInRequestOrder() {
+            given(categoryRepository.findAllById(List.of(11L, 99L, 1L))).willReturn(List.of(engine, filter));
+
+            List<CategoryInternalResponse> result = categoryService.getCategoriesByIds(List.of(11L, 99L, 1L));
+
+            assertThat(result).extracting(CategoryInternalResponse::id, CategoryInternalResponse::code,
+                            CategoryInternalResponse::parentCategoryId)
+                    .containsExactly(
+                            tuple(11L, "ENG-FLT", 1L),
+                            tuple(1L, "ENG", null));
+        }
+
+        @Test
+        @DisplayName("중복 ID는 처음 나온 순서대로 한 번만 반환한다")
+        void returnsDuplicateIdsOnce() {
+            given(categoryRepository.findAllById(List.of(11L, 1L))).willReturn(List.of(engine, filter));
+
+            List<CategoryInternalResponse> result = categoryService.getCategoriesByIds(List.of(11L, 1L, 11L));
+
+            assertThat(result).extracting(CategoryInternalResponse::id).containsExactly(11L, 1L);
+        }
     }
 
     @Nested

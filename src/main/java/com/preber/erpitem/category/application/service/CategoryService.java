@@ -2,6 +2,7 @@ package com.preber.erpitem.category.application.service;
 
 import com.preber.erpitem.category.api.dto.request.CategoryCreateRequest;
 import com.preber.erpitem.category.api.dto.request.CategoryUpdateRequest;
+import com.preber.erpitem.category.api.dto.response.CategoryInternalResponse;
 import com.preber.erpitem.category.api.dto.response.CategoryResponse;
 import com.preber.erpitem.category.api.dto.response.CategorySummaryResponse;
 import com.preber.erpitem.category.domain.model.Category;
@@ -11,8 +12,11 @@ import com.preber.erpitem.category.exception.CategoryException;
 import com.preber.erpitem.global.jpa.ConstraintViolations;
 import com.preber.erpitem.item.domain.repository.ItemRepository;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -51,6 +55,18 @@ public class CategoryService {
     public CategoryResponse getCategory(Long categoryId) {
         Category category = findCategory(categoryId);
         return CategoryResponse.of(category, categoryRepository.existsByParentCategory_Id(categoryId));
+    }
+
+    // 내부 ID 목록 조회. 찾은 분류만 요청한 id 순서로 돌려주고, 없는 id는 빠진다. 중복 id는 한 번만 담는다.
+    public List<CategoryInternalResponse> getCategoriesByIds(List<Long> categoryIds) {
+        List<Long> distinctIds = categoryIds.stream().distinct().toList();
+        Map<Long, Category> categoriesById = categoryRepository.findAllById(distinctIds).stream()
+                .collect(Collectors.toMap(Category::getId, Function.identity()));
+
+        return distinctIds.stream()
+                .filter(categoriesById::containsKey)
+                .map(categoryId -> CategoryInternalResponse.from(categoriesById.get(categoryId)))
+                .toList();
     }
 
     public Category findCategory(Long categoryId) {

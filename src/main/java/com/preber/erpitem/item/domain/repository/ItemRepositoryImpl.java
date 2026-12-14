@@ -50,6 +50,16 @@ public class ItemRepositoryImpl implements ItemRepositoryCustom {
         return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
     }
 
+    @Override
+    public List<Item> findAllWithCategoryByIds(List<Long> itemIds) {
+        return queryFactory
+                .selectFrom(item)
+                .join(item.category, category).fetchJoin()
+                .leftJoin(category.parentCategory, parentCategory).fetchJoin()
+                .where(item.id.in(itemIds))
+                .fetch();
+    }
+
     private BooleanExpression[] conditionsOf(ItemSearchCondition condition) {
         return new BooleanExpression[] {
                 keywordContains(condition.keyword()),
