@@ -11,6 +11,7 @@ import com.preber.erpitem.item.api.dto.request.ItemCreateRequest;
 import com.preber.erpitem.item.api.dto.request.ItemSearchRequest;
 import com.preber.erpitem.item.api.dto.request.ItemStatusUpdateRequest;
 import com.preber.erpitem.item.api.dto.request.ItemUpdateRequest;
+import com.preber.erpitem.item.api.dto.response.ItemInternalResponse;
 import com.preber.erpitem.item.api.dto.response.ItemResponse;
 import com.preber.erpitem.item.api.dto.response.ItemSummaryResponse;
 import com.preber.erpitem.item.domain.model.Item;
@@ -19,6 +20,9 @@ import com.preber.erpitem.item.domain.repository.ItemSearchCondition;
 import com.preber.erpitem.item.domain.repository.ItemSortField;
 import com.preber.erpitem.item.exception.ItemErrorCode;
 import com.preber.erpitem.item.exception.ItemException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -32,6 +36,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class ItemService {
 
     private static final String ITEM_SKU_UNIQUE_CONSTRAINT = "uk_items_sku";
+
+    // 한 번에 조회할 부품 ID 수. IN 파라미터가 PostgreSQL 한도(32767개)를 넘지 않게 나눠 조회한다
+    private static final int ID_QUERY_CHUNK_SIZE = 1000;
 
     private final ItemRepository itemRepository;
     private final CategoryService categoryService;
@@ -50,6 +57,21 @@ public class ItemService {
 
     public ItemResponse getItem(Long itemId) {
         return ItemResponse.from(findItem(itemId));
+    }
+
+    // 내부 ID 목록 조회. 찾은 부품만 요청한 id 순서로 돌려주고, 없는 id는 빠진다. 중복 id는 한 번만 담는다.
+    public List<ItemInternalResponse> getItemsByIds(List<Long> itemIds) {
+        List<Long> distinctIds = itemIds.stream().distinct().toList();
+        Map<Long, Item> itemsById = new HashMap<>();
+        for (int from = 0; from < distinctIds.size(); from += ID_QUERY_CHUNK_SIZE) {
+            List<Long> chunk = distinctIds.subList(from, Math.min(from + ID_QUERY_CHUNK_SIZE, distinctIds.size()));
+            itemRepository.findAllWithCategoryByIds(chunk).forEach(item -> itemsById.put(item.getId(), item));
+        }
+
+        return distinctIds.stream()
+                .filter(itemsById::containsKey)
+                .map(itemId -> ItemInternalResponse.from(itemsById.get(itemId)))
+                .toList();
     }
 
     @Transactional

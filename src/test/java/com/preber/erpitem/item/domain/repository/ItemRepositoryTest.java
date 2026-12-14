@@ -14,6 +14,8 @@ import com.preber.erpitem.global.jpa.ConstraintViolations;
 import com.preber.erpitem.item.domain.model.Item;
 import com.preber.erpitem.item.domain.model.ItemUnit;
 import jakarta.persistence.EntityManager;
+import java.util.List;
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -103,5 +105,24 @@ class ItemRepositoryTest {
         assertThatThrownBy(() -> itemRepository.saveAndFlush(item(missing, "XX-000-001")))
                 .isInstanceOfSatisfying(DataIntegrityViolationException.class, exception ->
                         assertThat(ConstraintViolations.isViolationOf(exception, "fk_items_category_id")).isTrue());
+    }
+
+    @Test
+    @DisplayName("ID 목록으로 찾은 부품만 반환하고 분류와 상위 분류를 함께 가져온다")
+    void findAllWithCategoryByIds() {
+        Item brakePad = itemRepository.save(item(brake, "BR-PAD-001"));
+        Long filterItemId = itemRepository.findAll().stream()
+                .filter(item -> item.getSku().equals("EN-FLT-001"))
+                .findFirst().orElseThrow().getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        List<Item> items = itemRepository.findAllWithCategoryByIds(List.of(brakePad.getId(), Long.MAX_VALUE, filterItemId));
+
+        assertThat(items).extracting(Item::getSku).containsExactlyInAnyOrder("BR-PAD-001", "EN-FLT-001");
+        assertThat(items).allSatisfy(item -> assertThat(Hibernate.isInitialized(item.getCategory())).isTrue());
+        Item filterItem = items.stream().filter(item -> item.getSku().equals("EN-FLT-001")).findFirst().orElseThrow();
+        assertThat(Hibernate.isInitialized(filterItem.getCategory().getParentCategory())).isTrue();
+        assertThat(filterItem.getCategory().getPathNames()).containsExactly("엔진", "필터");
     }
 }

@@ -33,7 +33,20 @@ public final class ItemFixture {
 
     /** id를 넣은 단위 테스트용 부품. DB에 저장하지 않는다. */
     public static Item itemWithId(Long id, Category category, String sku) {
-        Item item = item(category, sku);
+        return itemWithId(id, category, sku, null);
+    }
+
+    /** id와 바코드를 넣은 단위 테스트용 부품. DB에 저장하지 않는다. */
+    public static Item itemWithId(Long id, Category category, String sku, String barcode) {
+        Item item = Item.builder()
+                .category(category)
+                .sku(sku)
+                .barcode(barcode)
+                .name("오일필터")
+                .unit(ItemUnit.EA)
+                .unitPrice(3_000)
+                .safetyQuantity(10)
+                .build();
         ReflectionTestUtils.setField(item, "id", id);
         return item;
     }
