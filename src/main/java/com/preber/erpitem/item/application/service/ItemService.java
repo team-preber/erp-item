@@ -37,7 +37,7 @@ public class ItemService {
 
     private static final String ITEM_SKU_UNIQUE_CONSTRAINT = "uk_items_sku";
 
-    // 한 번에 조회할 부품 ID 수. IN 파라미터가 PostgreSQL 한도(32767개)를 넘지 않게 나눠 조회한다
+    // SQL 한 건의 IN 절에 전달할 부품 ID 수를 제한한다.
     private static final int ID_QUERY_CHUNK_SIZE = 1000;
 
     private final ItemRepository itemRepository;
