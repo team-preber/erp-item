@@ -37,5 +37,9 @@ eureka:
     lease-expiration-duration-in-seconds: 30
 
 erp:
+  swagger:
+    title: ERP Item API
+    version: V1
+    server-url: ${GATEWAY_URL:http://localhost:8080}
   security:
     issuer: ${JWT_ISSUER:erp-auth}
