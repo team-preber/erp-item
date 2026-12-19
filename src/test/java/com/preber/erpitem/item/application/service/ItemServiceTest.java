@@ -5,6 +5,7 @@ import static com.preber.erpitem.item.domain.fixture.ItemFixture.itemWithId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
@@ -18,10 +19,12 @@ import com.preber.erpitem.category.domain.model.Category;
 import com.preber.erpitem.category.exception.CategoryErrorCode;
 import com.preber.erpitem.category.exception.CategoryException;
 import com.preber.erpitem.item.api.dto.request.ItemCreateRequest;
+import com.preber.erpitem.item.api.dto.request.ItemInternalSearchRequest;
 import com.preber.erpitem.item.api.dto.request.ItemSearchRequest;
 import com.preber.erpitem.item.api.dto.request.ItemStatusUpdateRequest;
 import com.preber.erpitem.item.api.dto.request.ItemUpdateRequest;
 import com.preber.erpitem.item.api.dto.response.ItemInternalResponse;
+import com.preber.erpitem.item.api.dto.response.ItemInternalSearchResponse;
 import com.preber.erpitem.item.api.dto.response.ItemResponse;
 import com.preber.erpitem.item.api.dto.response.ItemSummaryResponse;
 import com.preber.erpitem.item.domain.model.Item;
@@ -192,6 +195,39 @@ class ItemServiceTest {
             given(categoryService.findCategory(99L)).willThrow(notFound);
 
             assertThatThrownBy(() -> itemService.getItems(searchRequest(null, 99L))).isSameAs(notFound);
+        }
+    }
+
+    @Nested
+    @DisplayName("내부 부품 검색")
+    class SearchActiveItems {
+
+        @Test
+        @DisplayName("활성 부품만 찾도록 조건을 만들고 찾은 부품을 분류 ID와 함께 반환한다")
+        void searchesActiveItemsOnly() {
+            given(categoryService.findCategory(1L)).willReturn(engine);
+            given(categoryService.findCategory(11L)).willReturn(filter);
+            given(itemRepository.searchAll(any())).willReturn(List.of(itemWithId(100L, filter, "EN-FLT-001")));
+
+            List<ItemInternalSearchResponse> result = itemService.searchActiveItems(
+                    new ItemInternalSearchRequest("필터", 1L, 11L));
+
+            verify(itemRepository).searchAll(new ItemSearchCondition("필터", 11L, true, null));
+            assertThat(result).extracting(ItemInternalSearchResponse::sku, ItemInternalSearchResponse::categoryId)
+                    .containsExactly(tuple("EN-FLT-001", 11L));
+        }
+
+        @Test
+        @DisplayName("분류가 지정한 대분류에 속하지 않으면 ITEM_SEARCH_CATEGORY_MISMATCH이고 검색하지 않는다")
+        void failsWhenCategoryNotUnderRoot() {
+            given(categoryService.findCategory(2L)).willReturn(brake);
+            given(categoryService.findCategory(11L)).willReturn(filter);
+
+            Throwable thrown = catchThrowable(() -> itemService.searchActiveItems(
+                    new ItemInternalSearchRequest(null, 2L, 11L)));
+
+            assertErrorCode(thrown, ItemErrorCode.ITEM_SEARCH_CATEGORY_MISMATCH);
+            verify(itemRepository, never()).searchAll(any());
         }
     }
 

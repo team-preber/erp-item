@@ -8,10 +8,12 @@ import com.preber.erpitem.category.application.service.CategoryService;
 import com.preber.erpitem.category.domain.model.Category;
 import com.preber.erpitem.global.jpa.ConstraintViolations;
 import com.preber.erpitem.item.api.dto.request.ItemCreateRequest;
+import com.preber.erpitem.item.api.dto.request.ItemInternalSearchRequest;
 import com.preber.erpitem.item.api.dto.request.ItemSearchRequest;
 import com.preber.erpitem.item.api.dto.request.ItemStatusUpdateRequest;
 import com.preber.erpitem.item.api.dto.request.ItemUpdateRequest;
 import com.preber.erpitem.item.api.dto.response.ItemInternalResponse;
+import com.preber.erpitem.item.api.dto.response.ItemInternalSearchResponse;
 import com.preber.erpitem.item.api.dto.response.ItemResponse;
 import com.preber.erpitem.item.api.dto.response.ItemSummaryResponse;
 import com.preber.erpitem.item.domain.model.Item;
@@ -47,12 +49,22 @@ public class ItemService {
         SortSpec<ItemSortField> sort = SortParser.parse(request.sort(), ItemSortField.class, ItemSortField.NAME);
         PageRequest page = PageRequestFactory.of(request.page(), request.size());
         ItemSearchCondition condition = new ItemSearchCondition(
-                request.keyword(), categoryFilterOf(request), request.active(), request.unit());
+                request.keyword(), categoryFilterOf(request.rootCategoryId(), request.categoryId()), request.active(), request.unit());
 
         Page<ItemSummaryResponse> items = itemRepository.search(condition, sort, page)
                 .map(ItemSummaryResponse::from);
 
         return PageResponse.from(items);
+    }
+
+    // 내부 검색. Inventory가 재고 기준으로 정렬하고 나누므로 활성 부품 전체를 페이지 없이 돌려준다.
+    public List<ItemInternalSearchResponse> searchActiveItems(ItemInternalSearchRequest request) {
+        ItemSearchCondition condition = new ItemSearchCondition(
+                request.keyword(), categoryFilterOf(request.rootCategoryId(), request.categoryId()), true, null);
+
+        List<Item> items = itemRepository.searchAll(condition);
+
+        return ItemInternalSearchResponse.from(items);
     }
 
     public ItemResponse getItem(Long itemId) {
@@ -146,10 +158,7 @@ public class ItemService {
     }
 
     /** 걸러낼 분류 ID. 대분류와 분류가 함께 오면 분류가 그 대분류에 속해야 하고, 분류 기준으로 거른다. 필터가 없으면 null. */
-    private Long categoryFilterOf(ItemSearchRequest request) {
-        Long rootCategoryId = request.rootCategoryId();
-        Long categoryId = request.categoryId();
-
+    private Long categoryFilterOf(Long rootCategoryId, Long categoryId) {
         if (rootCategoryId != null && !categoryService.findCategory(rootCategoryId).isTopLevel()) {
             throw new ItemException(ItemErrorCode.ITEM_SEARCH_ROOT_NOT_TOP_LEVEL);
         }

@@ -2,7 +2,9 @@ package com.preber.erpitem.item.api.controller;
 
 import com.preber.erpcommon.web.response.ErpResponse;
 import com.preber.erpitem.item.api.dto.request.ItemBatchRequest;
+import com.preber.erpitem.item.api.dto.request.ItemInternalSearchRequest;
 import com.preber.erpitem.item.api.dto.response.ItemInternalResponse;
+import com.preber.erpitem.item.api.dto.response.ItemInternalSearchResponse;
 import com.preber.erpitem.item.application.service.ItemService;
 import com.preber.erpitem.global.security.AllRoles;
 import io.swagger.v3.oas.annotations.Operation;
@@ -11,6 +13,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,6 +34,34 @@ import org.springframework.web.bind.annotation.RestController;
 public class ItemInternalController {
 
     private final ItemService itemService;
+
+    @Operation(
+            summary = "부품 검색",
+            description = """
+                    - 호출 서비스: Inventory (창고별 부품 선택 목록)
+                    - 인증: 호출 서비스가 전달한 사용자 액세스 토큰
+                    - 허용 권한: ADMIN, HQ_MANAGER, HQ_STAFF, BRANCH_MANAGER, BRANCH_STAFF
+                    - 활성 부품만 부품 코드 오름차순으로 반환한다
+                    - 호출 서비스가 재고 기준으로 정렬하고 나누므로 페이지 없이 조건에 맞는 부품 전체를 반환한다
+                    - 분류 조건은 공개 부품 목록과 같다
+                    """
+    )
+    @ApiResponse(responseCode = "200", description = "조회 성공")
+    @ApiResponse(
+            responseCode = "400",
+            description = """
+                    - INVALID_INPUT_VALUE: 잘못된 입력 값 (검색어 길이, 분류 ID)
+                    - ITEM_SEARCH_ROOT_NOT_TOP_LEVEL: 대분류 ID에 중분류를 지정
+                    - ITEM_SEARCH_CATEGORY_MISMATCH: 분류가 지정한 대분류에 속하지 않음
+                    """
+    )
+    @ApiResponse(responseCode = "404", description = "CATEGORY_NOT_FOUND: 대분류 또는 분류 없음")
+    @AllRoles
+    @GetMapping
+    public ErpResponse<List<ItemInternalSearchResponse>> searchItems(
+            @ParameterObject @Valid @ModelAttribute ItemInternalSearchRequest request) {
+        return ErpResponse.ok(itemService.searchActiveItems(request));
+    }
 
     @Operation(
             summary = "부품 일괄 조회",
