@@ -25,6 +25,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MockMvcTester.MockMvcRequestBuilder;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
@@ -57,6 +58,7 @@ class ItemInternalControllerAuthorizationTest {
 
     private static final Endpoint[] ENDPOINTS = {
             new Endpoint("부품 일괄 조회", HttpMethod.POST, "/internal/v1/items/batch", "{\"itemIds\": [1]}", ALL),
+            new Endpoint("부품 내부 검색", HttpMethod.GET, "/internal/v1/items?keyword=필터", null, ALL),
     };
 
     static Stream<Arguments> endpointsAndRoles() {
@@ -65,7 +67,7 @@ class ItemInternalControllerAuthorizationTest {
     }
 
     private MvcTestResult call(Endpoint endpoint, String token) {
-        var request = mvc.method(endpoint.method()).uri(endpoint.uri());
+        MockMvcRequestBuilder request = mvc.method(endpoint.method()).uri(endpoint.uri());
         if (token != null) {
             request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
         }

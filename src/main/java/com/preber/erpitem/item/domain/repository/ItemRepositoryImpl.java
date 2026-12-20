@@ -51,6 +51,17 @@ public class ItemRepositoryImpl implements ItemRepositoryCustom {
     }
 
     @Override
+    public List<Item> searchAll(ItemSearchCondition condition) {
+        return queryFactory
+                .selectFrom(item)
+                .join(item.category, category).fetchJoin()
+                .leftJoin(category.parentCategory, parentCategory).fetchJoin()
+                .where(conditionsOf(condition))
+                .orderBy(item.sku.asc())
+                .fetch();
+    }
+
+    @Override
     public List<Item> findAllWithCategoryByIds(List<Long> itemIds) {
         return queryFactory
                 .selectFrom(item)

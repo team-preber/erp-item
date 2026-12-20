@@ -212,6 +212,15 @@ class ItemRepositoryImplTest {
         assertThat(result.hasNext()).isTrue();
     }
 
+    @Test
+    @DisplayName("전체 검색은 페이지 없이 조건에 맞는 부품을 부품 코드 오름차순으로 모두 반환한다")
+    void searchesAllItemsSortedBySku() {
+        List<Item> result = itemRepository.searchAll(new ItemSearchCondition(null, engine.getId(), true, null));
+
+        assertThat(result).extracting(Item::getSku).containsExactly("EN-FLT-001", "EN-OIL-001", "EN-OIL-002");
+        assertThat(result).allSatisfy(item -> assertThat(Hibernate.isInitialized(item.getCategory())).isTrue());
+    }
+
     private ItemSearchCondition condition(String keyword) {
         return new ItemSearchCondition(keyword, null, null, null);
     }
