@@ -12,6 +12,7 @@ import com.preber.erpitem.item.api.dto.request.ItemInternalSearchRequest;
 import com.preber.erpitem.item.api.dto.request.ItemSearchRequest;
 import com.preber.erpitem.item.api.dto.request.ItemStatusUpdateRequest;
 import com.preber.erpitem.item.api.dto.request.ItemUpdateRequest;
+import com.preber.erpitem.item.api.dto.response.ItemActiveCountInternalResponse;
 import com.preber.erpitem.item.api.dto.response.ItemInternalResponse;
 import com.preber.erpitem.item.api.dto.response.ItemInternalSearchResponse;
 import com.preber.erpitem.item.api.dto.response.ItemResponse;
@@ -55,6 +56,10 @@ public class ItemService {
                 .map(ItemSummaryResponse::from);
 
         return PageResponse.from(items);
+    }
+
+    public ItemActiveCountInternalResponse countActiveItems() {
+        return ItemActiveCountInternalResponse.of(itemRepository.countByActiveTrue());
     }
 
     // 내부 검색. Inventory가 재고 기준으로 정렬하고 나누므로 활성 부품 전체를 페이지 없이 돌려준다.

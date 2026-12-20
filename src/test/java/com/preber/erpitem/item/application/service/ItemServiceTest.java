@@ -23,6 +23,7 @@ import com.preber.erpitem.item.api.dto.request.ItemInternalSearchRequest;
 import com.preber.erpitem.item.api.dto.request.ItemSearchRequest;
 import com.preber.erpitem.item.api.dto.request.ItemStatusUpdateRequest;
 import com.preber.erpitem.item.api.dto.request.ItemUpdateRequest;
+import com.preber.erpitem.item.api.dto.response.ItemActiveCountInternalResponse;
 import com.preber.erpitem.item.api.dto.response.ItemInternalResponse;
 import com.preber.erpitem.item.api.dto.response.ItemInternalSearchResponse;
 import com.preber.erpitem.item.api.dto.response.ItemResponse;
@@ -196,6 +197,16 @@ class ItemServiceTest {
 
             assertThatThrownBy(() -> itemService.getItems(searchRequest(null, 99L))).isSameAs(notFound);
         }
+    }
+
+    @Test
+    @DisplayName("활성 부품 수를 반환한다")
+    void countActiveItems() {
+        given(itemRepository.countByActiveTrue()).willReturn(40L);
+
+        ItemActiveCountInternalResponse result = itemService.countActiveItems();
+
+        assertThat(result).isEqualTo(new ItemActiveCountInternalResponse(40));
     }
 
     @Nested
