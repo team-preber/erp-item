@@ -12,6 +12,8 @@ public interface ItemRepository extends JpaRepository<Item, Long>, ItemRepositor
 
     boolean existsBySku(String sku);
 
+    long countByActiveTrue();
+
     /**
      * 부품 행을 쓰기 락(PostgreSQL에서는 SELECT ... FOR NO KEY UPDATE)으로 읽는다.
      * 같은 부품을 바꾸는 요청을 차례로 처리해, 나중 요청이 앞 요청의 변경을 이전 값으로 덮어쓰지 않게 한다.

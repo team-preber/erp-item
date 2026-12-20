@@ -125,4 +125,19 @@ class ItemRepositoryTest {
         assertThat(Hibernate.isInitialized(filterItem.getCategory().getParentCategory())).isTrue();
         assertThat(filterItem.getCategory().getPathNames()).containsExactly("엔진", "필터");
     }
+
+    @Test
+    @DisplayName("활성 부품만 센다")
+    void countByActiveTrueCountsActiveItemsOnly() {
+        long before = itemRepository.countByActiveTrue();
+        itemRepository.save(item(brake, "BR-PAD-001"));
+        Item inactive = itemRepository.save(item(brake, "BR-PAD-002"));
+        inactive.changeActive(false);
+        entityManager.flush();
+        entityManager.clear();
+
+        long after = itemRepository.countByActiveTrue();
+
+        assertThat(after - before).isEqualTo(1);
+    }
 }

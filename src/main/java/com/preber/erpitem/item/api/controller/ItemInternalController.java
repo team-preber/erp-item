@@ -3,6 +3,7 @@ package com.preber.erpitem.item.api.controller;
 import com.preber.erpcommon.web.response.ErpResponse;
 import com.preber.erpitem.item.api.dto.request.ItemBatchRequest;
 import com.preber.erpitem.item.api.dto.request.ItemInternalSearchRequest;
+import com.preber.erpitem.item.api.dto.response.ItemActiveCountInternalResponse;
 import com.preber.erpitem.item.api.dto.response.ItemInternalResponse;
 import com.preber.erpitem.item.api.dto.response.ItemInternalSearchResponse;
 import com.preber.erpitem.item.application.service.ItemService;
@@ -84,5 +85,21 @@ public class ItemInternalController {
     @PostMapping("/batch")
     public ErpResponse<List<ItemInternalResponse>> getItems(@RequestBody @Valid ItemBatchRequest request) {
         return ErpResponse.ok(itemService.getItemsByIds(request.itemIds()));
+    }
+
+    @Operation(
+            summary = "활성 부품 수 조회",
+            description = """
+                    - 호출 서비스: Inventory (본사 대시보드 KPI)
+                    - 인증: 호출 서비스가 전달한 사용자 액세스 토큰
+                    - 허용 권한: ADMIN, HQ_MANAGER, HQ_STAFF, BRANCH_MANAGER, BRANCH_STAFF
+                    - 재고 등록 여부와 관계없이 부품 마스터의 활성 부품 수를 센다
+                    """
+    )
+    @ApiResponse(responseCode = "200", description = "조회 성공")
+    @AllRoles
+    @GetMapping("/active-count")
+    public ErpResponse<ItemActiveCountInternalResponse> countActiveItems() {
+        return ErpResponse.ok(itemService.countActiveItems());
     }
 }

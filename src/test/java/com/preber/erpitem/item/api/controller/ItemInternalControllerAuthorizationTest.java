@@ -59,6 +59,7 @@ class ItemInternalControllerAuthorizationTest {
     private static final Endpoint[] ENDPOINTS = {
             new Endpoint("부품 일괄 조회", HttpMethod.POST, "/internal/v1/items/batch", "{\"itemIds\": [1]}", ALL),
             new Endpoint("부품 내부 검색", HttpMethod.GET, "/internal/v1/items?keyword=필터", null, ALL),
+            new Endpoint("활성 부품 수 조회", HttpMethod.GET, "/internal/v1/items/active-count", null, ALL),
     };
 
     static Stream<Arguments> endpointsAndRoles() {

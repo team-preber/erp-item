@@ -10,6 +10,7 @@ import com.preber.erpcommon.security.autoconfigure.ErpSecurityAutoConfiguration;
 import com.preber.erpcommon.security.testfixture.TestTokenFactory;
 import com.preber.erpcommon.web.autoconfigure.ErpCommonWebAutoConfiguration;
 import com.preber.erpitem.item.api.dto.request.ItemInternalSearchRequest;
+import com.preber.erpitem.item.api.dto.response.ItemActiveCountInternalResponse;
 import com.preber.erpitem.item.api.dto.response.ItemInternalResponse;
 import com.preber.erpitem.item.api.dto.response.ItemInternalSearchResponse;
 import com.preber.erpitem.item.application.service.ItemService;
@@ -203,5 +204,16 @@ class ItemInternalControllerTest {
             assertInvalidFields(result, "itemIds[1]", "itemIds[2]");
             verify(itemService, never()).getItemsByIds(any());
         }
+    }
+
+    @Test
+    @DisplayName("활성 부품 수를 200으로 반환한다")
+    void countActiveItems() {
+        given(itemService.countActiveItems()).willReturn(new ItemActiveCountInternalResponse(40));
+
+        MvcTestResult result = search(mvc.get().uri("/internal/v1/items/active-count"));
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().extractingPath("$.data.activeCount").isEqualTo(40);
     }
 }
