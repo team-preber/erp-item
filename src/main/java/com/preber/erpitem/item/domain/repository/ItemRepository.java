@@ -2,7 +2,9 @@ package com.preber.erpitem.item.domain.repository;
 
 import com.preber.erpitem.item.domain.model.Item;
 import jakarta.persistence.LockModeType;
+import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -13,6 +15,13 @@ public interface ItemRepository extends JpaRepository<Item, Long>, ItemRepositor
     boolean existsBySku(String sku);
 
     long countByActiveTrue();
+
+    @Query("SELECT MAX(i.id) FROM Item i")
+    Long findMaxId();
+
+    long countByIdLessThanEqual(long lastId);
+
+    List<Item> findByIdGreaterThanAndIdLessThanEqualOrderByIdAsc(long afterId, long lastId, Pageable pageable);
 
     /**
      * 부품 행을 쓰기 락(PostgreSQL에서는 SELECT ... FOR NO KEY UPDATE)으로 읽는다.

@@ -28,6 +28,7 @@ import com.preber.erpitem.item.api.dto.response.ItemInternalResponse;
 import com.preber.erpitem.item.api.dto.response.ItemInternalSearchResponse;
 import com.preber.erpitem.item.api.dto.response.ItemResponse;
 import com.preber.erpitem.item.api.dto.response.ItemSummaryResponse;
+import com.preber.erpitem.item.application.snapshot.ItemSnapshotSyncService;
 import com.preber.erpitem.item.domain.model.Item;
 import com.preber.erpitem.item.domain.model.ItemUnit;
 import com.preber.erpitem.item.domain.repository.ItemRepository;
@@ -62,6 +63,9 @@ class ItemServiceTest {
 
     @Mock
     private CategoryService categoryService;
+
+    @Mock
+    private ItemSnapshotSyncService itemSnapshotSyncService;
 
     @InjectMocks
     private ItemService itemService;
@@ -280,6 +284,7 @@ class ItemServiceTest {
 
             verify(itemRepository).saveAndFlush(saved.capture());
             Item item = saved.getValue();
+            verify(itemSnapshotSyncService).syncChanged(item);
             assertThat(item.getCategory()).isSameAs(filter);
             assertThat(item.getSku()).isEqualTo("EN-FLT-001");
             assertThat(item.getName()).isEqualTo("오일필터");

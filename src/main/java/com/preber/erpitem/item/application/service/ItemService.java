@@ -17,6 +17,7 @@ import com.preber.erpitem.item.api.dto.response.ItemInternalResponse;
 import com.preber.erpitem.item.api.dto.response.ItemInternalSearchResponse;
 import com.preber.erpitem.item.api.dto.response.ItemResponse;
 import com.preber.erpitem.item.api.dto.response.ItemSummaryResponse;
+import com.preber.erpitem.item.application.snapshot.ItemSnapshotSyncService;
 import com.preber.erpitem.item.domain.model.Item;
 import com.preber.erpitem.item.domain.repository.ItemRepository;
 import com.preber.erpitem.item.domain.repository.ItemSearchCondition;
@@ -45,6 +46,7 @@ public class ItemService {
 
     private final ItemRepository itemRepository;
     private final CategoryService categoryService;
+    private final ItemSnapshotSyncService itemSnapshotSyncService;
 
     public PageResponse<ItemSummaryResponse> getItems(ItemSearchRequest request) {
         SortSpec<ItemSortField> sort = SortParser.parse(request.sort(), ItemSortField.class, ItemSortField.NAME);
@@ -115,6 +117,7 @@ public class ItemService {
             }
             throw exception;
         }
+        itemSnapshotSyncService.syncChanged(item);
         return ItemSummaryResponse.from(item);
     }
 
@@ -122,18 +125,26 @@ public class ItemService {
     public ItemSummaryResponse updateItem(Long itemId, ItemUpdateRequest request) {
         Item item = findItemForUpdate(itemId);
         Category category = leafCategoryOf(request.categoryId());
+        long previousVersion = item.getSnapshotVersion();
 
         item.update(category, request.name(), request.description(), request.unit(),
                 request.unitPrice(), request.safetyQuantity());
         itemRepository.flush();
+        if (item.getSnapshotVersion() != previousVersion) {
+            itemSnapshotSyncService.syncChanged(item);
+        }
         return ItemSummaryResponse.from(item);
     }
 
     @Transactional
     public ItemSummaryResponse changeItemStatus(Long itemId, ItemStatusUpdateRequest request) {
         Item item = findItemForUpdate(itemId);
+        long previousVersion = item.getSnapshotVersion();
         item.changeActive(request.active());
         itemRepository.flush();
+        if (item.getSnapshotVersion() != previousVersion) {
+            itemSnapshotSyncService.syncChanged(item);
+        }
         return ItemSummaryResponse.from(item);
     }
 
