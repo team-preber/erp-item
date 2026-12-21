@@ -55,7 +55,7 @@ class ItemSnapshotSyncIntegrationTest {
     private CategoryRepository categoryRepository;
 
     @Autowired
-    private ItemSnapshotBootstrap bootstrap;
+    private ItemSnapshotFullSyncService itemSnapshotFullSyncService;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -140,8 +140,8 @@ class ItemSnapshotSyncIntegrationTest {
         itemRepository.saveAndFlush(inactive);
         given(inventoryClient.sync(any())).willReturn(ErpResponse.ok(2L));
 
-        assertThat(bootstrap.syncAll()).isEqualTo(2L);
-        assertThat(bootstrap.syncAll()).isEqualTo(2L);
+        assertThat(itemSnapshotFullSyncService.syncAll()).isEqualTo(2L);
+        assertThat(itemSnapshotFullSyncService.syncAll()).isEqualTo(2L);
 
         verify(inventoryClient, times(2)).sync(new ItemSnapshotClient.BatchRequest(List.of(
                 ItemSnapshot.from(active), ItemSnapshot.from(inactive))));
@@ -160,7 +160,7 @@ class ItemSnapshotSyncIntegrationTest {
             return ErpResponse.ok((long) request.items().size());
         });
 
-        assertThat(bootstrap.syncAll()).isEqualTo(1001L);
+        assertThat(itemSnapshotFullSyncService.syncAll()).isEqualTo(1001L);
 
         ArgumentCaptor<ItemSnapshotClient.BatchRequest> captor = ArgumentCaptor.forClass(ItemSnapshotClient.BatchRequest.class);
         verify(inventoryClient, times(2)).sync(captor.capture());

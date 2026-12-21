@@ -1,7 +1,7 @@
 package com.preber.erpitem.item.api.controller;
 
 import com.preber.erpcommon.web.response.ErpResponse;
-import com.preber.erpitem.item.application.snapshot.ItemSnapshotBootstrap;
+import com.preber.erpitem.item.application.snapshot.ItemSnapshotFullSyncService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AdminItemSnapshotController {
 
-    private final ItemSnapshotBootstrap itemSnapshotBootstrap;
+    private final ItemSnapshotFullSyncService itemSnapshotFullSyncService;
 
     @Operation(summary = "부품 스냅샷 전체 동기화", description = "관리자가 비활성 부품을 포함한 전체 부품의 최신 정보를 재고 서비스에 동기화한다. 최초 적재와 동기화 실패 후 복구에 쓴다.")
     @ApiResponse(responseCode = "200", description = "동기화 성공")
@@ -27,6 +27,6 @@ public class AdminItemSnapshotController {
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/sync")
     public ErpResponse<Long> syncAll() {
-        return ErpResponse.ok(itemSnapshotBootstrap.syncAll());
+        return ErpResponse.ok(itemSnapshotFullSyncService.syncAll());
     }
 }
