@@ -5,6 +5,7 @@ import com.preber.erpitem.item.domain.model.Item;
 import com.preber.erpitem.item.exception.ItemErrorCode;
 import com.preber.erpitem.item.exception.ItemException;
 import com.preber.erpitem.item.infra.client.inventory.ItemSnapshotClient;
+import com.preber.erpitem.item.infra.client.inventory.dto.request.ItemSnapshotBatchRequest;
 import feign.FeignException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +30,7 @@ public class ItemSnapshotSyncService {
     public void sync(List<ItemSnapshot> items) {
         ErpResponse<Long> response;
         try {
-            response = itemSnapshotClient.sync(new ItemSnapshotClient.BatchRequest(items));
+            response = itemSnapshotClient.sync(new ItemSnapshotBatchRequest(items));
         } catch (FeignException exception) {
             log.warn("Inventory 스냅샷 동기화 호출 실패: status={}, size={}", exception.status(), items.size(), exception);
             throw new ItemException(ItemErrorCode.INVENTORY_SERVICE_UNAVAILABLE);

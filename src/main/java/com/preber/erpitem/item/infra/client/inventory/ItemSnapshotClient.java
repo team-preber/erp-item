@@ -1,8 +1,7 @@
 package com.preber.erpitem.item.infra.client.inventory;
 
 import com.preber.erpcommon.web.response.ErpResponse;
-import com.preber.erpitem.item.application.snapshot.ItemSnapshot;
-import java.util.List;
+import com.preber.erpitem.item.infra.client.inventory.dto.request.ItemSnapshotBatchRequest;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -11,8 +10,5 @@ import org.springframework.web.bind.annotation.RequestBody;
 public interface ItemSnapshotClient {
 
     @PostMapping("/batch")
-    ErpResponse<Long> sync(@RequestBody BatchRequest request);
-
-    record BatchRequest(List<ItemSnapshot> items) {
-    }
+    ErpResponse<Long> sync(@RequestBody ItemSnapshotBatchRequest request);
 }

@@ -24,6 +24,7 @@ import com.preber.erpitem.item.domain.model.ItemUnit;
 import com.preber.erpitem.item.domain.repository.ItemRepository;
 import com.preber.erpitem.item.exception.ItemErrorCode;
 import com.preber.erpitem.item.infra.client.inventory.ItemSnapshotClient;
+import com.preber.erpitem.item.infra.client.inventory.dto.request.ItemSnapshotBatchRequest;
 import feign.FeignException;
 import feign.Request;
 import feign.Response;
@@ -95,7 +96,7 @@ class ItemSnapshotSyncIntegrationTest {
         List<ItemSnapshot> sent = new CopyOnWriteArrayList<>();
         List<String> threads = new CopyOnWriteArrayList<>();
         given(inventoryClient.sync(any())).willAnswer(invocation -> {
-            ItemSnapshotClient.BatchRequest request = invocation.getArgument(0);
+            ItemSnapshotBatchRequest request = invocation.getArgument(0);
             sent.addAll(request.items());
             threads.add(Thread.currentThread().getName());
             return ErpResponse.ok((long) request.items().size());
@@ -157,7 +158,7 @@ class ItemSnapshotSyncIntegrationTest {
         assertThat(itemSnapshotFullSyncService.syncAll()).isEqualTo(2L);
         assertThat(itemSnapshotFullSyncService.syncAll()).isEqualTo(2L);
 
-        verify(inventoryClient, times(2)).sync(new ItemSnapshotClient.BatchRequest(List.of(
+        verify(inventoryClient, times(2)).sync(new ItemSnapshotBatchRequest(List.of(
                 ItemSnapshot.from(active), ItemSnapshot.from(inactive))));
     }
 
@@ -170,13 +171,13 @@ class ItemSnapshotSyncIntegrationTest {
                 FROM generate_series(1, 1001) AS n
                 """, category.getId());
         given(inventoryClient.sync(any())).willAnswer(invocation -> {
-            ItemSnapshotClient.BatchRequest request = invocation.getArgument(0);
+            ItemSnapshotBatchRequest request = invocation.getArgument(0);
             return ErpResponse.ok((long) request.items().size());
         });
 
         assertThat(itemSnapshotFullSyncService.syncAll()).isEqualTo(1001L);
 
-        ArgumentCaptor<ItemSnapshotClient.BatchRequest> captor = ArgumentCaptor.forClass(ItemSnapshotClient.BatchRequest.class);
+        ArgumentCaptor<ItemSnapshotBatchRequest> captor = ArgumentCaptor.forClass(ItemSnapshotBatchRequest.class);
         verify(inventoryClient, times(2)).sync(captor.capture());
         assertThat(captor.getAllValues()).extracting(batch -> batch.items().size()).containsExactly(1000, 1);
         assertThat(captor.getAllValues().stream().flatMap(batch -> batch.items().stream()).toList())
@@ -194,13 +195,13 @@ class ItemSnapshotSyncIntegrationTest {
         Item onChild = itemRepository.saveAndFlush(item(child, uniqueCode()));
         Item onRoot = itemRepository.saveAndFlush(item(category, uniqueCode()));
         given(inventoryClient.sync(any())).willAnswer(invocation -> {
-            ItemSnapshotClient.BatchRequest request = invocation.getArgument(0);
+            ItemSnapshotBatchRequest request = invocation.getArgument(0);
             return ErpResponse.ok((long) request.items().size());
         });
 
         itemSnapshotFullSyncService.syncAll();
 
-        ArgumentCaptor<ItemSnapshotClient.BatchRequest> captor = ArgumentCaptor.forClass(ItemSnapshotClient.BatchRequest.class);
+        ArgumentCaptor<ItemSnapshotBatchRequest> captor = ArgumentCaptor.forClass(ItemSnapshotBatchRequest.class);
         verify(inventoryClient).sync(captor.capture());
         assertThat(captor.getValue().items())
                 .filteredOn(sent -> sent.itemId() == onChild.getId() || sent.itemId() == onRoot.getId())
