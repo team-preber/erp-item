@@ -72,7 +72,7 @@ class CategoryServiceTest {
         void returnsFoundInRequestOrder() {
             given(categoryRepository.findAllById(List.of(11L, 99L, 1L))).willReturn(List.of(engine, filter));
 
-            List<CategoryInternalResponse> result = categoryService.getCategoriesByIds(List.of(11L, 99L, 1L));
+            List<CategoryInternalResponse> result = categoryService.getCategoriesByIds(List.of(11L, 99L, 1L), false);
 
             assertThat(result).extracting(CategoryInternalResponse::id, CategoryInternalResponse::code,
                             CategoryInternalResponse::parentCategoryId)
@@ -86,9 +86,33 @@ class CategoryServiceTest {
         void returnsDuplicateIdsOnce() {
             given(categoryRepository.findAllById(List.of(11L, 1L))).willReturn(List.of(engine, filter));
 
-            List<CategoryInternalResponse> result = categoryService.getCategoriesByIds(List.of(11L, 1L, 11L));
+            List<CategoryInternalResponse> result = categoryService.getCategoriesByIds(List.of(11L, 1L, 11L), false);
 
             assertThat(result).extracting(CategoryInternalResponse::id).containsExactly(11L, 1L);
+        }
+
+        @Test
+        @DisplayName("하위 분류 포함이면 요청한 분류 다음에 바로 아래 하위 분류를 ID 순서로 붙이고, 이미 담은 분류는 다시 넣지 않는다")
+        void appendsChildrenWhenRequested() {
+            Category oil = categoryWithId(12L, engine, "ENG-OIL", "오일");
+            given(categoryRepository.findAllById(List.of(1L, 11L))).willReturn(List.of(engine, filter));
+            given(categoryRepository.findByParentCategory_IdInOrderByIdAsc(List.of(1L, 11L))).willReturn(List.of(filter, oil));
+
+            List<CategoryInternalResponse> result = categoryService.getCategoriesByIds(List.of(1L, 11L), true);
+
+            assertThat(result).extracting(CategoryInternalResponse::id, CategoryInternalResponse::parentCategoryId)
+                    .containsExactly(tuple(1L, null), tuple(11L, 1L), tuple(12L, 1L));
+        }
+
+        @Test
+        @DisplayName("하위 분류 포함이 아니면 하위 분류를 조회하지 않는다")
+        void skipsChildrenByDefault() {
+            given(categoryRepository.findAllById(List.of(1L))).willReturn(List.of(engine));
+
+            List<CategoryInternalResponse> result = categoryService.getCategoriesByIds(List.of(1L), false);
+
+            assertThat(result).extracting(CategoryInternalResponse::id).containsExactly(1L);
+            verify(categoryRepository, never()).findByParentCategory_IdInOrderByIdAsc(anyCollection());
         }
     }
 

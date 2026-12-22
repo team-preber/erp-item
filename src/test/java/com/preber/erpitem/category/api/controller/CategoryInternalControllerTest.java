@@ -2,6 +2,7 @@ package com.preber.erpitem.category.api.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -56,14 +57,14 @@ class CategoryInternalControllerTest {
     @Test
     @DisplayName("반복 쿼리의 categoryIds를 요청 순서대로 서비스에 넘기고 내부 응답 필드로 200을 반환한다")
     void returnsCategoriesInOrder() {
-        given(categoryService.getCategoriesByIds(List.of(20L, 10L))).willReturn(List.of(
+        given(categoryService.getCategoriesByIds(List.of(20L, 10L), false)).willReturn(List.of(
                 new CategoryInternalResponse(20L, "ENG-FLT", "필터", 10L),
                 new CategoryInternalResponse(10L, "ENG", "엔진", null)));
 
         MvcTestResult result = get("?categoryIds=20&categoryIds=10");
 
         assertThat(result).hasStatusOk();
-        verify(categoryService).getCategoriesByIds(List.of(20L, 10L));
+        verify(categoryService).getCategoriesByIds(List.of(20L, 10L), false);
         assertThat(result).bodyJson().extractingPath("$.status").isEqualTo(200);
         assertThat(result).bodyJson().extractingPath("$.data[*].id").asArray().containsExactly(20, 10);
         assertThat(result).bodyJson().extractingPath("$.data[0].code").isEqualTo("ENG-FLT");
@@ -73,12 +74,26 @@ class CategoryInternalControllerTest {
     }
 
     @Test
+    @DisplayName("includeChildren=true면 하위 분류 포함으로 서비스를 호출한다")
+    void passesIncludeChildren() {
+        given(categoryService.getCategoriesByIds(List.of(10L), true)).willReturn(List.of(
+                new CategoryInternalResponse(10L, "ENG", "엔진", null),
+                new CategoryInternalResponse(20L, "ENG-FLT", "필터", 10L)));
+
+        MvcTestResult result = get("?categoryIds=10&includeChildren=true");
+
+        assertThat(result).hasStatusOk();
+        verify(categoryService).getCategoriesByIds(List.of(10L), true);
+        assertThat(result).bodyJson().extractingPath("$.data[*].id").asArray().containsExactly(10, 20);
+    }
+
+    @Test
     @DisplayName("categoryIds가 없으면 400이고 서비스를 호출하지 않는다")
     void rejectsMissingCategoryIds() {
         MvcTestResult result = get("");
 
         assertInvalidFields(result, "categoryIds");
-        verify(categoryService, never()).getCategoriesByIds(any());
+        verify(categoryService, never()).getCategoriesByIds(any(), anyBoolean());
     }
 
     @Test
@@ -87,6 +102,6 @@ class CategoryInternalControllerTest {
         MvcTestResult result = get("?categoryIds=1&categoryIds=0");
 
         assertInvalidFields(result, "categoryIds[1]");
-        verify(categoryService, never()).getCategoriesByIds(any());
+        verify(categoryService, never()).getCategoriesByIds(any(), anyBoolean());
     }
 }

@@ -4,6 +4,7 @@ import static com.preber.erpitem.category.domain.fixture.CategoryFixture.categor
 import static com.preber.erpitem.item.domain.fixture.ItemFixture.item;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.times;
@@ -27,6 +28,7 @@ import feign.FeignException;
 import feign.Request;
 import feign.Response;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -40,6 +42,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @SpringBootTest
 @EnablePostgresTestContainer
@@ -60,10 +64,15 @@ class ItemSnapshotSyncIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
     @MockitoBean
     private ItemSnapshotClient inventoryClient;
 
     private Category category;
+
+    private final List<Category> extraCategories = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
@@ -73,6 +82,10 @@ class ItemSnapshotSyncIntegrationTest {
     @AfterEach
     void tearDown() {
         jdbcTemplate.update("DELETE FROM items WHERE category_id = ?", category.getId());
+        extraCategories.reversed().forEach(extra -> {
+            jdbcTemplate.update("DELETE FROM items WHERE category_id = ?", extra.getId());
+            categoryRepository.deleteById(extra.getId());
+        });
         categoryRepository.deleteById(category.getId());
     }
 
@@ -88,15 +101,16 @@ class ItemSnapshotSyncIntegrationTest {
             return ErpResponse.ok((long) request.items().size());
         });
 
-        long itemId = createItem(uniqueCode());
+        String sku = uniqueCode();
+        long itemId = createItem(sku);
         itemService.updateItem(itemId, updateRequest());
         itemService.changeItemStatus(itemId, new ItemStatusUpdateRequest(false));
         itemService.changeItemStatus(itemId, new ItemStatusUpdateRequest(false));
 
         assertThat(sent).containsExactly(
-                new ItemSnapshot(itemId, "오일필터", 10L, true, 0L),
-                new ItemSnapshot(itemId, "에어필터", 20L, true, 1L),
-                new ItemSnapshot(itemId, "에어필터", 20L, false, 2L));
+                snapshot(itemId, sku, "오일필터", 10L, true, 0L),
+                snapshot(itemId, sku, "에어필터", 20L, true, 1L),
+                snapshot(itemId, sku, "에어필터", 20L, false, 2L));
         assertThat(threads).containsOnly(Thread.currentThread().getName());
     }
 
@@ -166,7 +180,38 @@ class ItemSnapshotSyncIntegrationTest {
         verify(inventoryClient, times(2)).sync(captor.capture());
         assertThat(captor.getAllValues()).extracting(batch -> batch.items().size()).containsExactly(1000, 1);
         assertThat(captor.getAllValues().stream().flatMap(batch -> batch.items().stream()).toList())
-                .containsExactlyInAnyOrderElementsOf(itemRepository.findAll().stream().map(ItemSnapshot::from).toList());
+                .containsExactlyInAnyOrderElementsOf(new TransactionTemplate(transactionManager).execute(status ->
+                        itemRepository.findAll().stream().map(ItemSnapshot::from).toList()));
+    }
+
+    @Test
+    @DisplayName("전체 동기화는 부품 코드와 부품이 속한 분류 ID를 보낸다 (중분류와 대분류에 달린 부품 모두)")
+    void syncsSkuAndCategories() {
+        Category root = categoryRepository.save(category(null, uniqueCode(), "엔진"));
+        extraCategories.add(root);
+        Category child = categoryRepository.save(category(root, uniqueCode(), "필터"));
+        extraCategories.add(child);
+        Item onChild = itemRepository.saveAndFlush(item(child, uniqueCode()));
+        Item onRoot = itemRepository.saveAndFlush(item(category, uniqueCode()));
+        given(inventoryClient.sync(any())).willAnswer(invocation -> {
+            ItemSnapshotClient.BatchRequest request = invocation.getArgument(0);
+            return ErpResponse.ok((long) request.items().size());
+        });
+
+        itemSnapshotFullSyncService.syncAll();
+
+        ArgumentCaptor<ItemSnapshotClient.BatchRequest> captor = ArgumentCaptor.forClass(ItemSnapshotClient.BatchRequest.class);
+        verify(inventoryClient).sync(captor.capture());
+        assertThat(captor.getValue().items())
+                .filteredOn(sent -> sent.itemId() == onChild.getId() || sent.itemId() == onRoot.getId())
+                .extracting(ItemSnapshot::itemId, ItemSnapshot::sku, ItemSnapshot::categoryId)
+                .containsExactlyInAnyOrder(
+                        tuple(onChild.getId(), onChild.getSku(), child.getId()),
+                        tuple(onRoot.getId(), onRoot.getSku(), category.getId()));
+    }
+
+    private ItemSnapshot snapshot(long itemId, String sku, String name, long safetyQuantity, boolean active, long version) {
+        return new ItemSnapshot(itemId, sku, name, category.getId(), safetyQuantity, active, version);
     }
 
     private long createItem(String sku) {
