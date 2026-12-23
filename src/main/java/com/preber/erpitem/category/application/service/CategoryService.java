@@ -11,6 +11,7 @@ import com.preber.erpitem.category.exception.CategoryErrorCode;
 import com.preber.erpitem.category.exception.CategoryException;
 import com.preber.erpitem.global.jpa.ConstraintViolations;
 import com.preber.erpitem.item.domain.repository.ItemRepository;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -58,15 +59,22 @@ public class CategoryService {
     }
 
     // 내부 ID 목록 조회. 찾은 분류만 요청한 id 순서로 돌려주고, 없는 id는 빠진다. 중복 id는 한 번만 담는다.
-    public List<CategoryInternalResponse> getCategoriesByIds(List<Long> categoryIds) {
+    public List<CategoryInternalResponse> getCategoriesByIds(List<Long> categoryIds, boolean includeChildren) {
         List<Long> distinctIds = categoryIds.stream().distinct().toList();
         Map<Long, Category> categoriesById = categoryRepository.findAllById(distinctIds).stream()
                 .collect(Collectors.toMap(Category::getId, Function.identity()));
 
-        return distinctIds.stream()
+        List<Category> categories = new ArrayList<>(distinctIds.stream()
                 .filter(categoriesById::containsKey)
-                .map(categoryId -> CategoryInternalResponse.from(categoriesById.get(categoryId)))
-                .toList();
+                .map(categoriesById::get)
+                .toList());
+        // 하위 분류는 요청한 분류 다음에 ID 순서로 붙인다. 요청 목록에 이미 있는 분류는 다시 넣지 않는다.
+        if (includeChildren) {
+            categoryRepository.findByParentCategory_IdInOrderByIdAsc(distinctIds).stream()
+                    .filter(child -> !categoriesById.containsKey(child.getId()))
+                    .forEach(categories::add);
+        }
+        return categories.stream().map(CategoryInternalResponse::from).toList();
     }
 
     public Category findCategory(Long categoryId) {

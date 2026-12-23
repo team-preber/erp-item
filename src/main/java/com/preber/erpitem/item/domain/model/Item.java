@@ -13,6 +13,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -56,6 +57,10 @@ public class Item extends BaseTimeEntity {
 
     @Column(nullable = false)
     private boolean active;
+
+    @Version
+    @Column(name = "snapshot_version", nullable = false)
+    private long snapshotVersion;
 
     @Builder
     private Item(Category category, String sku, String barcode, String name, String description, ItemUnit unit, long unitPrice, long safetyQuantity) {

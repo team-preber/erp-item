@@ -5,6 +5,13 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5434/erp_item}
     username: ${DB_USERNAME:erp}
     password: ${DB_PASSWORD:erp}
+  cloud:
+    openfeign:
+      client:
+        config:
+          erp-inventory-item-snapshot:
+            connect-timeout: 2000
+            read-timeout: 10000
   jpa:
     hibernate:
       ddl-auto: validate
@@ -37,6 +44,9 @@ eureka:
     lease-expiration-duration-in-seconds: 30
 
 erp:
+  clients:
+    inventory:
+      url: ${INVENTORY_URL:http://localhost:8083}
   swagger:
     title: ERP Item API
     version: V1
