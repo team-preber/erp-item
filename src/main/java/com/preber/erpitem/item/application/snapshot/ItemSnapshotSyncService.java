@@ -15,7 +15,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * 재고 서비스의 부품 스냅샷을 동기 호출로 맞춘다. 부품 변경은 커밋 후 같은 스레드에서 보내고,
- * 실패해도 부품 변경은 유지한 채 로그만 남긴다. 어긋난 스냅샷은 전체 동기화로 복구한다.
+ * 실패해도 부품 변경은 유지한 채 로그만 남긴다. 어긋난 스냅샷은 그 부품을 다음에 변경할 때 맞춰진다.
  */
 @Slf4j
 @Service
@@ -30,7 +30,7 @@ public class ItemSnapshotSyncService {
             sync(List.of(event.snapshot()));
         } catch (ItemException exception) {
             // 커밋 뒤라 예외를 던지면 저장된 변경에 실패 응답만 나간다. 따라서 잡아서 로그로 남긴다.
-            log.error("부품 스냅샷 동기화 실패, 전체 동기화로 복구 필요: itemId={}, version={}",
+            log.error("부품 스냅샷 동기화 실패: itemId={}, version={}",
                     event.snapshot().itemId(), event.snapshot().sourceVersion());
         }
     }
