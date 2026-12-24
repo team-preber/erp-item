@@ -38,6 +38,8 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
 
     List<Category> findByParentCategory_IdOrderByIdAsc(Long parentCategoryId);
 
+    List<Category> findByParentCategory_IdInOrderByIdAsc(Collection<Long> parentCategoryIds);
+
     /** 주어진 분류 중 하위 분류가 있는 분류의 ID. 목록의 hasChildren을 쿼리 한 번으로 채운다. */
     @Query("SELECT DISTINCT c.parentCategory.id FROM Category c WHERE c.parentCategory.id IN :categoryIds")
     Set<Long> findIdsHavingChildren(@Param("categoryIds") Collection<Long> categoryIds);
