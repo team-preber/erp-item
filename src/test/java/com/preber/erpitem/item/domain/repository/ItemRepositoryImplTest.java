@@ -213,6 +213,25 @@ class ItemRepositoryImplTest {
     }
 
     @Test
+    @DisplayName("분류나 검색어로 거른 결과가 한 페이지를 넘으면 조건에 맞는 부품만 전체 건수로 센다")
+    void countsOnlyMatchingItemsWhenFiltered() {
+        PageRequest firstOne = PageRequest.of(0, 1);
+
+        Page<Item> byTopLevel = itemRepository.search(
+                new ItemSearchCondition(null, engine.getId(), null, null), NAME_ASC, firstOne);
+        Page<Item> byChild = itemRepository.search(
+                new ItemSearchCondition(null, filter.getId(), null, null), NAME_ASC, firstOne);
+        Page<Item> byKeyword = itemRepository.search(condition("엔진오일"), NAME_ASC, firstOne);
+        Page<Item> byKeywordAndCategory = itemRepository.search(
+                new ItemSearchCondition("필터", engine.getId(), true, null), NAME_ASC, firstOne);
+
+        assertThat(byTopLevel.getTotalElements()).isEqualTo(4);
+        assertThat(byChild.getTotalElements()).isEqualTo(2);
+        assertThat(byKeyword.getTotalElements()).isEqualTo(2);
+        assertThat(byKeywordAndCategory.getTotalElements()).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("전체 검색은 페이지 없이 조건에 맞는 부품을 부품 코드 오름차순으로 모두 반환한다")
     void searchesAllItemsSortedBySku() {
         List<Item> result = itemRepository.searchAll(new ItemSearchCondition(null, engine.getId(), true, null));
