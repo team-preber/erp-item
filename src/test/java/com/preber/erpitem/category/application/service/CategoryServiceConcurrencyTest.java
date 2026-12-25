@@ -14,7 +14,6 @@ import com.preber.erpitem.category.domain.repository.CategoryRepository;
 import com.preber.erpitem.category.exception.CategoryErrorCode;
 import com.preber.erpitem.item.api.dto.request.ItemCreateRequest;
 import com.preber.erpitem.item.application.service.ItemService;
-import com.preber.erpitem.item.application.snapshot.ItemSnapshotSyncService;
 import com.preber.erpitem.item.domain.model.ItemUnit;
 import com.preber.erpitem.item.domain.repository.ItemRepository;
 import com.preber.erpitem.item.exception.ItemErrorCode;
@@ -36,7 +35,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -48,10 +46,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 @SpringBootTest
 @EnablePostgresTestContainer
 class CategoryServiceConcurrencyTest {
-
-    // Inventory 없이 실행하므로 부품 스냅샷 동기화 호출을 막는다.
-    @MockitoBean
-    private ItemSnapshotSyncService itemSnapshotSyncService;
 
     private static final int ROUNDS = 30;
 
