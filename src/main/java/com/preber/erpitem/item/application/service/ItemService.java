@@ -17,8 +17,7 @@ import com.preber.erpitem.item.api.dto.response.ItemInternalResponse;
 import com.preber.erpitem.item.api.dto.response.ItemInternalSearchResponse;
 import com.preber.erpitem.item.api.dto.response.ItemResponse;
 import com.preber.erpitem.item.api.dto.response.ItemSummaryResponse;
-import com.preber.erpitem.item.application.snapshot.ItemSnapshot;
-import com.preber.erpitem.item.application.snapshot.ItemSnapshotChangedEvent;
+import com.preber.erpitem.item.application.event.ItemEventWriter;
 import com.preber.erpitem.item.domain.model.Item;
 import com.preber.erpitem.item.domain.repository.ItemRepository;
 import com.preber.erpitem.item.domain.repository.ItemSearchCondition;
@@ -29,7 +28,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -48,7 +46,7 @@ public class ItemService {
 
     private final ItemRepository itemRepository;
     private final CategoryService categoryService;
-    private final ApplicationEventPublisher applicationEventPublisher;
+    private final ItemEventWriter itemEventWriter;
 
     public PageResponse<ItemSummaryResponse> getItems(ItemSearchRequest request) {
         SortSpec<ItemSortField> sort = SortParser.parse(request.sort(), ItemSortField.class, ItemSortField.NAME);
@@ -119,7 +117,7 @@ public class ItemService {
             }
             throw exception;
         }
-        publishSnapshotChanged(item);
+        itemEventWriter.created(item);
         return ItemSummaryResponse.from(item);
     }
 
@@ -133,7 +131,7 @@ public class ItemService {
                 request.unitPrice(), request.safetyQuantity());
         itemRepository.flush();
         if (item.getSnapshotVersion() != previousVersion) {
-            publishSnapshotChanged(item);
+            itemEventWriter.updated(item);
         }
         return ItemSummaryResponse.from(item);
     }
@@ -145,14 +143,9 @@ public class ItemService {
         item.changeActive(request.active());
         itemRepository.flush();
         if (item.getSnapshotVersion() != previousVersion) {
-            publishSnapshotChanged(item);
+            itemEventWriter.activeChanged(item);
         }
         return ItemSummaryResponse.from(item);
-    }
-
-    // flush로 올라간 버전을 담아 발행하고, Inventory 전송은 커밋 후 리스너가 한다.
-    private void publishSnapshotChanged(Item item) {
-        applicationEventPublisher.publishEvent(new ItemSnapshotChangedEvent(ItemSnapshot.from(item)));
     }
 
     private Item findItem(Long itemId) {

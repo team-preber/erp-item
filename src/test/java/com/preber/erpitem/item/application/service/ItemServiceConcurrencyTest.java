@@ -10,7 +10,6 @@ import com.preber.erpitem.category.domain.repository.CategoryRepository;
 import com.preber.erpitem.item.api.dto.request.ItemCreateRequest;
 import com.preber.erpitem.item.api.dto.request.ItemStatusUpdateRequest;
 import com.preber.erpitem.item.api.dto.request.ItemUpdateRequest;
-import com.preber.erpitem.item.application.snapshot.ItemSnapshotSyncService;
 import com.preber.erpitem.item.domain.model.Item;
 import com.preber.erpitem.item.domain.model.ItemUnit;
 import com.preber.erpitem.item.domain.repository.ItemRepository;
@@ -31,7 +30,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
  * 같은 부품 코드로 동시에 등록하는 경우와, 같은 부품을 동시에 수정하는 경우를 검증한다.
@@ -40,10 +38,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @SpringBootTest
 @EnablePostgresTestContainer
 class ItemServiceConcurrencyTest {
-
-    // Inventory 없이 실행하므로 부품 스냅샷 동기화 호출을 막는다.
-    @MockitoBean
-    private ItemSnapshotSyncService itemSnapshotSyncService;
 
     private static final int REQUEST_COUNT = 5;
     private static final int ROUNDS = 30;
