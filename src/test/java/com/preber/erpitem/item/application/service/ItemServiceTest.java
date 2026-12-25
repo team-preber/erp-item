@@ -28,8 +28,7 @@ import com.preber.erpitem.item.api.dto.response.ItemInternalResponse;
 import com.preber.erpitem.item.api.dto.response.ItemInternalSearchResponse;
 import com.preber.erpitem.item.api.dto.response.ItemResponse;
 import com.preber.erpitem.item.api.dto.response.ItemSummaryResponse;
-import com.preber.erpitem.item.application.snapshot.ItemSnapshot;
-import com.preber.erpitem.item.application.snapshot.ItemSnapshotChangedEvent;
+import com.preber.erpitem.item.application.event.ItemEventWriter;
 import com.preber.erpitem.item.domain.model.Item;
 import com.preber.erpitem.item.domain.model.ItemUnit;
 import com.preber.erpitem.item.domain.repository.ItemRepository;
@@ -50,7 +49,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -68,7 +66,7 @@ class ItemServiceTest {
     private CategoryService categoryService;
 
     @Mock
-    private ApplicationEventPublisher applicationEventPublisher;
+    private ItemEventWriter itemEventWriter;
 
     @InjectMocks
     private ItemService itemService;
@@ -291,8 +289,7 @@ class ItemServiceTest {
             ItemSummaryResponse result = itemService.createItem(createRequest("EN-FLT-001", 11L));
 
             Item item = saved.getValue();
-            verify(applicationEventPublisher).publishEvent(
-                    new ItemSnapshotChangedEvent(new ItemSnapshot(7L, "EN-FLT-001", "오일필터", 11L, 10L, true, 0L)));
+            verify(itemEventWriter).created(item);
             assertThat(item.getCategory()).isSameAs(filter);
             assertThat(item.getSku()).isEqualTo("EN-FLT-001");
             assertThat(item.getName()).isEqualTo("오일필터");

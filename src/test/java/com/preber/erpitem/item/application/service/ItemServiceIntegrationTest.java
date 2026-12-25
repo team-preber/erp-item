@@ -14,7 +14,6 @@ import com.preber.erpitem.item.api.dto.request.ItemStatusUpdateRequest;
 import com.preber.erpitem.item.api.dto.request.ItemUpdateRequest;
 import com.preber.erpitem.item.api.dto.response.ItemResponse;
 import com.preber.erpitem.item.api.dto.response.ItemSummaryResponse;
-import com.preber.erpitem.item.application.snapshot.ItemSnapshotSyncService;
 import com.preber.erpitem.item.domain.model.Item;
 import com.preber.erpitem.item.domain.model.ItemUnit;
 import com.preber.erpitem.item.domain.repository.ItemRepository;
@@ -25,7 +24,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 부품 서비스가 실제 DB에 저장, 수정, 검색한 결과를 검증한다. */
@@ -33,10 +31,6 @@ import org.springframework.transaction.annotation.Transactional;
 @EnablePostgresTestContainer
 @Transactional
 class ItemServiceIntegrationTest {
-
-    // Inventory 없이 실행하므로 부품 스냅샷 동기화 호출을 막는다.
-    @MockitoBean
-    private ItemSnapshotSyncService itemSnapshotSyncService;
 
     @Autowired
     private ItemService itemService;
