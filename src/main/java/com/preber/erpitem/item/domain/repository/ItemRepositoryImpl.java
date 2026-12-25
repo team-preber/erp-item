@@ -43,9 +43,12 @@ public class ItemRepositoryImpl implements ItemRepositoryCustom {
         JPAQuery<Long> countQuery = queryFactory
                 .select(item.count())
                 .from(item)
-                .join(item.category, category)
-                .leftJoin(category.parentCategory, parentCategory)
                 .where(where);
+        // 부품마다 분류가 반드시 하나라 조인해도 건수가 같다. 분류 조건이 쓰는 경우에만 조인한다.
+        if (condition.categoryId() != null) {
+            countQuery.join(item.category, category)
+                    .leftJoin(category.parentCategory, parentCategory);
+        }
 
         return PageableExecutionUtils.getPage(content, pageable, countQuery::fetchOne);
     }

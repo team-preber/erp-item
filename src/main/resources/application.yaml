@@ -5,6 +5,10 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5434/erp_item}
     username: ${DB_USERNAME:erp}
     password: ${DB_PASSWORD:erp}
+    hikari:
+      # 실행할 때마다 검색어에 맞춰 실행 계획을 세운다. 기본값(auto)이면 PostgreSQL이 검색어를 보지 않는 공용 계획을 재사용할 수 있고,
+      # 두 글자 이하 검색어에 그 계획이 쓰이면 trigram 인덱스를 통째로 읽어 전체 스캔보다 느리다.
+      connection-init-sql: SET plan_cache_mode = force_custom_plan
   # 직렬화, 재시도, DLT 기본값은 erp-common-kafka가 정한다. 컨테이너는 SPRING_KAFKA_BOOTSTRAP_SERVERS로 덮어쓴다.
   kafka:
     bootstrap-servers: localhost:9092
